@@ -194,7 +194,7 @@ class Simulator:
     def from_scenario(cls, scenario: Scenario, scheduler: Scheduler) -> Simulator:
         return cls(scenario.cluster, scenario.jobs, scheduler, scenario=scenario)
 
-    def run(self) -> SimulationResult:
+    def run(self, *, event_limit: int | None = None) -> SimulationResult:
         started = time.perf_counter()
         for job in sorted(self.jobs, key=lambda item: (item.arrival_time, item.id)):
             self._push_event(job.arrival_time, EventType.JOB_ARRIVAL, job.id)
@@ -211,6 +211,8 @@ class Simulator:
 
         now = 0.0
         while self._events:
+            if event_limit is not None and self._sequence > event_limit:
+                raise ValueError("simulation event limit exceeded")
             while self._events:
                 event_count = len(self._events)
                 self._discard_obsolete_ticks()
@@ -342,6 +344,8 @@ class Simulator:
             return
         if job.effective_priority(now, self.scheduler.aging_interval) >= 3:
             return
+        if now + self.scheduler.aging_interval <= now:
+            raise ValueError("aging interval is below simulation clock resolution")
         self._push_event(
             now + self.scheduler.aging_interval,
             EventType.SCHEDULER_TICK,
@@ -462,21 +466,31 @@ class Simulator:
         allow_preemption: bool,
     ) -> None:
         remaining = list(candidates)
+        if not self.scheduler.dynamic_pending_order:
+            remaining.reverse()
+        # Only a preemption or a reclaim can release GPUs during this pass.
+        # Keep accounting for infeasible requests without scanning every GPU again.
+        free_slots = None
+        if not self.scheduler.supports_preemption and not self.scheduler.supports_reclaim:
+            free_slots = sum(gpu.free for gpu in self.cluster.schedulable_gpus)
         while remaining:
-            if self._placement_cannot_change_without_release():
+            if free_slots == 0:
                 break
             if self.scheduler.dynamic_pending_order:
                 job = min(remaining, key=lambda item: self.scheduler.pending_key(item, now))
                 remaining.remove(job)
             else:
-                job = remaining.pop(0)
+                job = remaining.pop()
             if job.status is JobStatus.PENDING:
-                self._attempt_placement(
+                started = self._attempt_placement(
                     job,
                     now,
                     allow_preemption=allow_preemption,
                     guaranteed_only=guaranteed_only,
+                    free_slots=free_slots,
                 )
+                if started and free_slots is not None:
+                    free_slots -= len(job.allocated_gpu_ids)
 
     def _placement_cannot_change_without_release(self) -> bool:
         return (
@@ -492,6 +506,7 @@ class Simulator:
         *,
         allow_preemption: bool,
         guaranteed_only: bool = False,
+        free_slots: int | None = None,
     ) -> bool:
         self._scheduling_attempts += 1
         placement = None
@@ -503,6 +518,8 @@ class Simulator:
         place = self.scheduler.place_guaranteed if guaranteed_only else self.scheduler.place
         for replicas in requests:
             job.requested_replicas = replicas
+            if free_slots is not None and replicas > free_slots:
+                continue
             placement = place(self._placement_cluster(job), job)
             if (
                 placement is not None
@@ -1074,6 +1091,8 @@ class Simulator:
             delay = remaining_work / job.productive_rate()
         else:
             delay = job.remaining_duration
+        if delay > 0 and now + delay <= now:
+            raise ValueError("duration is below simulation clock resolution")
         self._push_event(
             now + delay,
             EventType.JOB_COMPLETE,
