@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import pytest
 from conftest import make_cluster
 
 from gpu_scheduler_lab.models import EventType, Job, JobStatus, Priority
+from gpu_scheduler_lab.models.cluster import Cluster
 from gpu_scheduler_lab.schedulers import FIFOScheduler, PreemptiveScheduler, SpreadScheduler
 from gpu_scheduler_lab.simulator.engine import SimulationResult, Simulator
 
@@ -18,6 +20,28 @@ def test_simultaneous_arrivals_use_stable_job_id_order() -> None:
     starts = [record.job_id for record in result.trace if record.event is EventType.JOB_START]
 
     assert starts == ["a", "b"]
+
+
+def test_oversized_pending_gang_skips_gpu_scan_but_keeps_attempts_and_backfill() -> None:
+    scans: list[str] = []
+
+    class CountingFIFO(FIFOScheduler):
+        def place(self, cluster: Cluster, job: Job) -> list[str] | None:
+            scans.append(job.id)
+            return super().place(cluster, job)
+
+    jobs = [
+        Job("a", 0, 10, 1, 10),
+        Job("b", 0, 1, 2, 10, gang=True),
+        Job("c", 0, 1, 1, 10),
+    ]
+    result = Simulator(make_cluster([[24, 24]]), jobs, CountingFIFO()).run()
+
+    assert scans == ["a", "c", "b"]
+    assert _job(result, "c").first_start_time == 0
+    assert _job(result, "b").first_start_time == 10
+    assert result.metrics["scheduling_attempt_count"] == 5
+    assert result.metrics["failed_placement_attempt_count"] == 2
 
 
 def test_completion_precedes_arrival_at_same_time() -> None:
@@ -58,6 +82,12 @@ def test_equal_priority_job_cannot_preempt() -> None:
 
     assert _job(result, "first").preemption_count == 0
     assert _job(result, "second").first_start_time == 100
+
+
+def test_aging_tick_cannot_repeat_at_the_same_unrepresentable_time() -> None:
+    job = Job("large-clock", 1e30, 1e16, 1, 10, priority=Priority.LOW)
+    with pytest.raises(ValueError, match="aging interval"):
+        Simulator(make_cluster([[24]]), [job], PreemptiveScheduler()).run(event_limit=10)
 
 
 def test_aging_protects_waiting_low_priority_job() -> None:

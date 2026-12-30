@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "gpu-scheduler-lab"
-version = "0.4.1"
+version = "0.5.0"
 description = "Deterministic discrete-event GPU scheduling simulator"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -37,6 +37,9 @@ Security = "https://github.com/shouchengzhuang-cmyk/GPU-Scheduler-Lab/security/p
 
 [tool.hatch.build.targets.wheel]
 packages = ["gpu_scheduler_lab"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"scenarios" = "gpu_scheduler_lab/orbit/scenarios"
 
 [tool.pytest.ini_options]
 addopts = "-q"

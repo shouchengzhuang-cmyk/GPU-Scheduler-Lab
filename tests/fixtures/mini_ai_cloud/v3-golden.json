@@ -1,0 +1,175 @@
+{
+  "contract_version": "mini-ai-cloud.gpu-scheduler-lab/v3",
+  "snapshot_id": "00000000-0000-4000-8000-000000000001",
+  "captured_at": "2026-01-01T00:00:00Z",
+  "producer": "orbit-test-fixture/1",
+  "source": "FAKE_RUNTIME",
+  "policy": {
+    "policy": "spread",
+    "version": 0,
+    "mode": "global"
+  },
+  "quality": {
+    "missing": [],
+    "filtered": [],
+    "approximations": [
+      "Fixed fake batch durations."
+    ]
+  },
+  "workers": [
+    {
+      "id": "worker-0001",
+      "status": "online",
+      "overcommitted": false,
+      "runtime_types": [
+        "fake"
+      ],
+      "concurrency": 4,
+      "running_tasks": 0,
+      "cpu_allocatable_millicores": 8000,
+      "reserved_cpu_millicores": 0,
+      "memory_allocatable_mb": 32768,
+      "reserved_memory_mb": 0,
+      "labels": {},
+      "taints": [],
+      "topology": {
+        "rack": "rack-0"
+      },
+      "gpu_devices": [
+        {
+          "id": "device-000001",
+          "uuid": "device-000001",
+          "vendor": "nvidia",
+          "kind": "gpu",
+          "model": "fake-16",
+          "memory_total_mb": 16384,
+          "memory_free_mb": 16384,
+          "health": "healthy",
+          "healthy": true,
+          "allocated": false,
+          "fake": true
+        },
+        {
+          "id": "device-000002",
+          "uuid": "device-000002",
+          "vendor": "nvidia",
+          "kind": "gpu",
+          "model": "fake-16",
+          "memory_total_mb": 16384,
+          "memory_free_mb": 16384,
+          "health": "healthy",
+          "healthy": true,
+          "allocated": false,
+          "fake": true
+        }
+      ]
+    },
+    {
+      "id": "worker-0002",
+      "status": "online",
+      "overcommitted": false,
+      "runtime_types": [
+        "fake"
+      ],
+      "concurrency": 4,
+      "running_tasks": 0,
+      "cpu_allocatable_millicores": 8000,
+      "reserved_cpu_millicores": 0,
+      "memory_allocatable_mb": 32768,
+      "reserved_memory_mb": 0,
+      "labels": {},
+      "taints": [],
+      "topology": {
+        "rack": "rack-1"
+      },
+      "gpu_devices": [
+        {
+          "id": "device-000003",
+          "uuid": "device-000003",
+          "vendor": "nvidia",
+          "kind": "gpu",
+          "model": "fake-16",
+          "memory_total_mb": 16384,
+          "memory_free_mb": 16384,
+          "health": "healthy",
+          "healthy": true,
+          "allocated": false,
+          "fake": true
+        },
+        {
+          "id": "device-000004",
+          "uuid": "device-000004",
+          "vendor": "nvidia",
+          "kind": "gpu",
+          "model": "fake-16",
+          "memory_total_mb": 16384,
+          "memory_free_mb": 16384,
+          "health": "healthy",
+          "healthy": true,
+          "allocated": false,
+          "fake": true
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task-000003",
+      "project_id": "project-0001",
+      "status": "queued",
+      "runtime_type": "fake",
+      "cpu_millicores": 250,
+      "memory_mb": 512,
+      "gpu_count": 1,
+      "gpu_memory_mb": 8192,
+      "gpu_model": null,
+      "labels": {},
+      "tolerations": [],
+      "priority": 50,
+      "queue_order": 1,
+      "arrival_time": 0.0,
+      "duration_seconds": 4.0,
+      "duration_source": "demo",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "task-000001",
+      "project_id": "project-0001",
+      "status": "queued",
+      "runtime_type": "fake",
+      "cpu_millicores": 250,
+      "memory_mb": 512,
+      "gpu_count": 1,
+      "gpu_memory_mb": 8192,
+      "gpu_model": null,
+      "labels": {},
+      "tolerations": [],
+      "priority": 50,
+      "queue_order": 2,
+      "arrival_time": 0.0,
+      "duration_seconds": 3.0,
+      "duration_source": "demo",
+      "timeout_seconds": 60
+    },
+    {
+      "id": "task-000002",
+      "project_id": "project-0001",
+      "status": "queued",
+      "runtime_type": "fake",
+      "cpu_millicores": 250,
+      "memory_mb": 512,
+      "gpu_count": 2,
+      "gpu_memory_mb": 8192,
+      "gpu_model": null,
+      "labels": {},
+      "tolerations": [],
+      "priority": 50,
+      "queue_order": 3,
+      "arrival_time": 0.0,
+      "duration_seconds": 2.0,
+      "duration_source": "demo",
+      "timeout_seconds": 60
+    }
+  ],
+  "digest": "54c11bc5be73338084d2375c695a974178e48bf29b58ddc333f80304ae63fc23"
+}

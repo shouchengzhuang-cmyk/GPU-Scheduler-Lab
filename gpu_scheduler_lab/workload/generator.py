@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 import random
 from dataclasses import dataclass
+from decimal import Context, Decimal
 
 from gpu_scheduler_lab.models.cluster import GPU, Cluster, Node
 from gpu_scheduler_lab.models.job import Job, JobType, Priority
@@ -118,8 +119,34 @@ def _arrival(rng: random.Random, config: GeneratorConfig, index: int, previous: 
     return previous + rng.expovariate(config.arrival_rate)
 
 
-def generate_scenario(config: GeneratorConfig) -> Scenario:
-    rng = random.Random(config.seed)
+class _PortableRandom(random.Random):
+    """Keep the seeded draw sequence while avoiding platform libm in sampled times."""
+
+    def __init__(self, seed: int) -> None:
+        super().__init__(seed)
+        self.context = Context(prec=50)
+
+    def log(self, value: float) -> float:
+        return float(self.context.ln(Decimal.from_float(value)))
+
+    def expovariate(self, lambd: float = 1.0) -> float:
+        return -self.log(1.0 - self.random()) / lambd
+
+    def lognormvariate(self, mu: float, sigma: float) -> float:
+        # Kinderman–Monahan ratio method. Freeze sqrt(8/e) at binary64 precision.
+        while True:
+            u, v = self.random(), 1.0 - self.random()
+            z = 1.7155277699214135 * (u - 0.5) / v
+            if z * z / 4 <= -self.log(v):
+                return float(self.context.exp(Decimal.from_float(mu + z * sigma)))
+
+
+def generate_scenario(config: GeneratorConfig, *, portable_times: bool = False) -> Scenario:
+    rng = _PortableRandom(config.seed) if portable_times else random.Random(config.seed)
+    log = rng.log if isinstance(rng, _PortableRandom) else math.log
+    duration_mu = (
+        log(config.median_duration) if config.duration_distribution == "lognormal" else 0.0
+    )
     jobs: list[Job] = []
     arrival = 0.0
     for index in range(config.job_count):
@@ -160,9 +187,7 @@ def generate_scenario(config: GeneratorConfig) -> Scenario:
         elif config.duration_distribution == "exponential":
             sampled_duration = rng.expovariate(1.0 / config.median_duration)
         else:
-            sampled_duration = rng.lognormvariate(
-                math.log(config.median_duration), config.duration_sigma
-            )
+            sampled_duration = rng.lognormvariate(duration_mu, config.duration_sigma)
         if config.profile == "backfill":
             duration = (
                 config.median_duration * 4

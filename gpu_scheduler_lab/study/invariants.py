@@ -169,9 +169,11 @@ def generate_baseline(contract: InvariantContract) -> dict[str, Any]:
         missing = [metric for metric in case.metrics if metric not in result.metrics]
         if missing:
             raise ValueError(f"golden case {case.id} has unknown metrics {missing}")
+        # Match repository bytes even when Git checks out YAML as CRLF on Windows.
+        scenario_bytes = case.scenario.read_bytes().replace(b"\r\n", b"\n")
         cases[case.id] = {
             "scenario": case.scenario.relative_to(contract.path.parent.parent).as_posix(),
-            "scenario_sha256": hashlib.sha256(case.scenario.read_bytes()).hexdigest(),
+            "scenario_sha256": hashlib.sha256(scenario_bytes).hexdigest(),
             "scheduler": case.scheduler,
             "metrics": {metric: result.metrics[metric] for metric in case.metrics},
             "jobs": {

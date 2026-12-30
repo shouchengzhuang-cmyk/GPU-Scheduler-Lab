@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/shouchengzhuang-cmyk/GPU-Scheduler-Lab/contracts/orbit-request-v1.schema.json",
+  "title": "ORBIT batch experiment request v1",
+  "description": "Strictly closed input sources. The engine also checks scenario-specific policy compatibility, resource limits, digest and event ordering.",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "source": {"const":"snapshot"},
+        "snapshot": {"oneOf":[{"$ref":"mini-ai-cloud-v1.schema.json"},{"$ref":"mini-ai-cloud-v2.schema.json"}]},
+        "policies": {
+          "type": "array",
+          "items": {"enum":["fifo","binpack","spread","topology","backfill","preemptive"]},
+          "minItems": 2,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "seeds": {
+          "type": "array",
+          "items": {"type":"integer","minimum":0,"maximum":2147483647},
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "params": {
+          "type": "object",
+          "properties": {"jitter":{"type":"number","minimum":0,"maximum":0.5}},
+          "additionalProperties": false
+        }
+      },
+      "required": ["source","snapshot","policies","seeds"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "source": {"const":"snapshot"},
+        "snapshot": {"$ref":"mini-ai-cloud-v3.schema.json"},
+        "policies": {
+          "type": "array",
+          "items": {"enum":["mini-binpack","mini-spread"]},
+          "minItems": 2,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "seeds": {
+          "type": "array",
+          "items": {"type":"integer","minimum":0,"maximum":2147483647},
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "params": {
+          "type": "object",
+          "properties": {"jitter":{"type":"number","minimum":0,"maximum":0.5}},
+          "additionalProperties": false
+        }
+      },
+      "required": ["source","snapshot","policies","seeds"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "source": {"const":"trace"},
+        "trace": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {"type":"string","minLength":1,"maxLength":128},
+              "arrival_time": {"type":"number","minimum":0,"maximum":10000000},
+              "duration_seconds": {"type":"number","exclusiveMinimum":0,"maximum":10000000},
+              "gpu_count": {"type":"integer","minimum":1,"maximum":4096}
+            },
+            "required": ["id","arrival_time","duration_seconds","gpu_count"],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 10000
+        },
+        "policies": {
+          "type": "array",
+          "items": {"enum":["fifo","binpack","spread","topology","backfill","preemptive"]},
+          "minItems": 2,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "seeds": {
+          "type": "array",
+          "items": {"type":"integer","minimum":0,"maximum":2147483647},
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "jitter": {"type":"number","minimum":0,"maximum":0.5},
+            "nodes": {"type":"integer","minimum":1,"maximum":128},
+            "gpus_per_node": {"type":"integer","minimum":1,"maximum":16},
+            "topology": {"enum":["any","require_same_node","require_same_rack"]},
+            "fault_node": {"type":["string","null"],"pattern":"^node-[0-9]{3}$"},
+            "fault_at": {"type":"number","minimum":0,"maximum":10000000},
+            "recover_at": {"type":"number","minimum":0,"maximum":10000000}
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": ["source","trace","policies","seeds"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "source": {"const":"synthetic"},
+        "policies": {
+          "type": "array",
+          "items": {"enum":["fifo","binpack","spread","topology","backfill","preemptive"]},
+          "minItems": 2,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "seeds": {
+          "type": "array",
+          "items": {"type":"integer","minimum":0,"maximum":2147483647},
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "jitter": {"type":"number","minimum":0,"maximum":0.5},
+            "nodes": {"type":"integer","minimum":1,"maximum":128},
+            "gpus_per_node": {"type":"integer","minimum":1,"maximum":16},
+            "topology": {"enum":["any","require_same_node","require_same_rack"]},
+            "fault_node": {"type":["string","null"],"pattern":"^node-[0-9]{3}$"},
+            "fault_at": {"type":"number","minimum":0,"maximum":10000000},
+            "recover_at": {"type":"number","minimum":0,"maximum":10000000},
+            "jobs": {"type":"integer","minimum":1,"maximum":10000},
+            "tenants": {"type":"integer","minimum":1,"maximum":64},
+            "profile": {"enum":["mixed","fragmentation","burst","backfill","topology"]}
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": ["source","policies","seeds"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "source": {"const":"scenario"},
+        "scenario": {
+          "enum": [
+            "demo",
+            "mixed",
+            "burst",
+            "fragmentation",
+            "heterogeneous-dual-stack",
+            "topology",
+            "backfill",
+            "preemption-cost",
+            "preemption-zero-cost",
+            "multi-tenant-borrow-reclaim",
+            "historical-fairshare",
+            "elastic-gang",
+            "fixed-gang-changing-capacity",
+            "stable-fleet",
+            "revocable-fleet"
+          ]
+        },
+        "policies": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "fifo",
+              "binpack",
+              "spread",
+              "topology",
+              "backfill",
+              "preemptive",
+              "prefer-nvidia",
+              "prefer-ascend",
+              "drf",
+              "historical-drf",
+              "fairshare-borrow",
+              "fairshare-no-borrow",
+              "fairshare-reclaim"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "seeds": {
+          "type": "array",
+          "items": {"type":"integer","minimum":0,"maximum":2147483647},
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "params": {
+          "type": "object",
+          "properties": {"jitter":{"type":"number","minimum":0,"maximum":0.5}},
+          "additionalProperties": false
+        }
+      },
+      "required": ["source","scenario","policies","seeds"],
+      "additionalProperties": false
+    }
+  ]
+}

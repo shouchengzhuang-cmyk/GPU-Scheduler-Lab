@@ -58,6 +58,10 @@ jobs:
           python -m venv build/wheel-smoke-venv
           build/wheel-smoke-venv/bin/python -m pip install dist/*.whl
           build/wheel-smoke-venv/bin/gpu-scheduler-lab --help >/dev/null
+          build/wheel-smoke-venv/bin/python -I -m gpu_scheduler_lab.orbit --catalog
+          echo '{"source":"scenario","scenario":"demo","policies":["binpack","spread"],"seeds":[42]}' > build/orbit-wheel.json
+          build/wheel-smoke-venv/bin/python -I -m gpu_scheduler_lab.orbit \
+            --input build/orbit-wheel.json --output build/orbit-wheel-result.json
           build/wheel-smoke-venv/bin/python - <<'PY'
           import importlib.metadata
 

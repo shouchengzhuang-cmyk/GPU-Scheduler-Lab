@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -32,6 +33,24 @@ def test_logical_metric_baseline_is_current() -> None:
     assert render_baseline(generate_baseline(contract)) == contract.baseline_path.read_text(
         encoding="utf-8"
     )
+
+
+def test_scenario_digest_ignores_checkout_line_endings_only(tmp_path: Path) -> None:
+    contract = InvariantContract.load(ROOT / "study/invariants.yaml")
+    case = contract.golden_cases[0]
+    source = case.scenario.read_bytes().replace(b"\r\n", b"\n")
+    path = tmp_path / case.scenario.name
+    local = replace(
+        contract,
+        path=tmp_path / "study/invariants.yaml",
+        golden_cases=(replace(case, scenario=path),),
+    )
+    path.write_bytes(source)
+    expected = generate_baseline(local)
+    path.write_bytes(source.replace(b"\n", b"\r\n"))
+    assert generate_baseline(local) == expected
+    path.write_bytes(source + b"\n# edited\n")
+    assert generate_baseline(local) != expected
 
 
 def test_golden_scenarios_have_loose_wall_clock_guardrail() -> None:
