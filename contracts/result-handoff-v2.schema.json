@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/shouchengzhuang-cmyk/GPU-Scheduler-Lab/contracts/result-handoff-v2.schema.json",
+  "title": "ORBIT simulated experiment results v2",
+  "description": "Seconds and ratios. Missing or inapplicable metrics are null. These results cannot authorize control-plane actions.",
+  "type": "object",
+  "properties": {
+    "contract_version": {"const":"gpu-scheduler-lab.result/v2"},
+    "evidence_kind": {"const":"SIMULATED"},
+    "manifest": {
+      "type": "object",
+      "properties": {
+        "engine_version": {"type":"string","minLength":1,"maxLength":128},
+        "input_digest": {"type":"string","pattern":"^[0-9a-f]{64}$"},
+        "source": {"enum":["synthetic","scenario","trace","snapshot"]},
+        "policies": {
+          "type": "array",
+          "items": {"type":"string","minLength":1,"maxLength":128},
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "seeds": {
+          "type": "array",
+          "items": {"type":"integer","minimum":0,"maximum":2147483647},
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "params": {"type":"object"},
+        "unique_scenarios": {"type":"integer","minimum":1,"maximum":8}
+      },
+      "required": ["engine_version","input_digest","source","policies","seeds","params","unique_scenarios"],
+      "additionalProperties": true
+    },
+    "limitations": {"type":"array","items":{"type":"string","minLength":1},"minItems":1,"maxItems":128},
+    "results": {"type":"array","items":{"$ref":"#/$defs/run"},"minItems":1,"maxItems":64}
+  },
+  "required": ["contract_version","evidence_kind","manifest","limitations","results"],
+  "additionalProperties": false,
+  "$defs": {
+    "run": {
+      "type": "object",
+      "properties": {
+        "policy": {"type":"string","minLength":1,"maxLength":128},
+        "seed": {"type":"integer","minimum":0,"maximum":2147483647},
+        "scenario_digest": {"type":"string","pattern":"^[0-9a-f]{64}$"},
+        "mapping_fidelity": {"enum":["exact_mini_batch","lab_research_only"]},
+        "metrics": {"$ref":"#/$defs/metrics"},
+        "jobs": {"type":"array","items":{"$ref":"#/$defs/job"},"minItems":1,"maxItems":10000},
+        "trace": {"type":"array","items":{"$ref":"#/$defs/event"}},
+        "timeline": {"type":"array","items":{"$ref":"#/$defs/interval"}},
+        "tenants": {"type":"array","items":{"$ref":"#/$defs/tenant"},"minItems":1,"maxItems":10000}
+      },
+      "required": [
+        "policy",
+        "seed",
+        "scenario_digest",
+        "mapping_fidelity",
+        "metrics",
+        "jobs",
+        "trace",
+        "timeline",
+        "tenants"
+      ],
+      "additionalProperties": true
+    },
+    "metrics": {
+      "type": "object",
+      "properties": {
+        "submitted": {"type":"integer","minimum":1},
+        "completed": {"type":"integer","minimum":0},
+        "utilization": {"type":["number","null"],"minimum":0,"maximum":1},
+        "mean_wait": {"type":["number","null"],"minimum":0},
+        "p50_wait": {"type":["number","null"],"minimum":0},
+        "p95_wait": {"type":["number","null"],"minimum":0},
+        "p99_wait": {"type":["number","null"],"minimum":0},
+        "mean_jct": {"type":["number","null"],"minimum":0},
+        "makespan": {"type":["number","null"],"minimum":0},
+        "throughput": {"type":["number","null"],"minimum":0},
+        "sla_violation_rate": {"type":["number","null"],"minimum":0,"maximum":1},
+        "jain_fairness": {"type":["number","null"],"minimum":0,"maximum":1},
+        "fragmentation": {"type":["number","null"],"minimum":0,"maximum":1},
+        "memory_waste": {"type":["number","null"],"minimum":0,"maximum":1},
+        "preemptions": {"type":["integer","null"],"minimum":0},
+        "recovery_cost": {"type":["number","null"],"minimum":0}
+      },
+      "required": [
+        "submitted",
+        "completed",
+        "utilization",
+        "mean_wait",
+        "p50_wait",
+        "p95_wait",
+        "p99_wait",
+        "mean_jct",
+        "makespan",
+        "throughput",
+        "sla_violation_rate",
+        "jain_fairness",
+        "fragmentation",
+        "memory_waste",
+        "preemptions",
+        "recovery_cost"
+      ],
+      "additionalProperties": true
+    },
+    "job": {
+      "type": "object",
+      "properties": {
+        "id": {"type":"string","minLength":1,"maxLength":128},
+        "tenant": {"type":"string","minLength":1,"maxLength":128},
+        "status": {"enum":["pending","completed","rejected"]},
+        "arrival": {"type":"number","minimum":0},
+        "start": {"type":["number","null"],"minimum":0},
+        "end": {"type":["number","null"],"minimum":0},
+        "wait": {"type":["number","null"],"minimum":0},
+        "jct": {"type":["number","null"],"minimum":0},
+        "nodes": {
+          "type": "array",
+          "items": {"type":"string","minLength":1,"maxLength":128},
+          "minItems": 0,
+          "maxItems": 8192
+        },
+        "gpu_count": {"type":"integer","minimum":0},
+        "duration": {"type":"number","exclusiveMinimum":0},
+        "reason": {"type":"string"},
+        "segments": {"type":"array","items":{"$ref":"#/$defs/segment"}}
+      },
+      "required": [
+        "id",
+        "tenant",
+        "status",
+        "arrival",
+        "start",
+        "end",
+        "wait",
+        "jct",
+        "nodes",
+        "gpu_count",
+        "duration",
+        "reason",
+        "segments"
+      ],
+      "additionalProperties": true
+    },
+    "event": {
+      "type": "object",
+      "properties": {
+        "time": {"type":"number","minimum":0},
+        "event": {"type":"string","minLength":1,"maxLength":128},
+        "job_id": {"type":["string","null"]},
+        "nodes": {
+          "type": "array",
+          "items": {"type":"string","minLength":1,"maxLength":128},
+          "minItems": 0,
+          "maxItems": 8192
+        },
+        "gpu_device_ids": {
+          "type": "array",
+          "items": {"type":"string","minLength":1,"maxLength":128},
+          "minItems": 0,
+          "maxItems": 8192
+        },
+        "reason": {"type":["string","null"]}
+      },
+      "required": ["time","event","job_id","nodes","gpu_device_ids","reason"],
+      "additionalProperties": true
+    },
+    "interval": {
+      "type": "object",
+      "properties": {
+        "node": {"type":"string","minLength":1,"maxLength":128},
+        "start": {"type":"number","minimum":0},
+        "end": {"type":"number","minimum":0},
+        "used": {"type":"integer","minimum":0},
+        "capacity": {"type":"integer","minimum":0}
+      },
+      "required": ["node","start","end","used","capacity"],
+      "additionalProperties": false
+    },
+    "segment": {
+      "type": "object",
+      "properties": {
+        "node": {"type":"string","minLength":1,"maxLength":128},
+        "start": {"type":"number","minimum":0},
+        "end": {"type":"number","minimum":0},
+        "gpu_count": {"type":"integer","minimum":0}
+      },
+      "required": ["node","start","end","gpu_count"],
+      "additionalProperties": false
+    },
+    "tenant": {
+      "type": "object",
+      "properties": {
+        "id": {"type":"string","minLength":1,"maxLength":128},
+        "submitted": {"type":"integer","minimum":1},
+        "completed": {"type":"integer","minimum":0},
+        "mean_wait": {"type":["number","null"],"minimum":0},
+        "mean_jct": {"type":["number","null"],"minimum":0},
+        "service_quality": {"type":["number","null"],"minimum":0,"maximum":1}
+      },
+      "required": ["id","submitted","completed","mean_wait","mean_jct","service_quality"],
+      "additionalProperties": true
+    }
+  }
+}

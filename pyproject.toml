@@ -38,6 +38,9 @@ Security = "https://github.com/shouchengzhuang-cmyk/GPU-Scheduler-Lab/security/p
 [tool.hatch.build.targets.wheel]
 packages = ["gpu_scheduler_lab"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"scenarios" = "gpu_scheduler_lab/orbit/scenarios"
+
 [tool.pytest.ini_options]
 addopts = "-q"
 testpaths = ["tests"]

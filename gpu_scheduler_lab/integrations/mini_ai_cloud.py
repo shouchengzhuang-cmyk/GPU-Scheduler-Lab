@@ -57,7 +57,7 @@ _TASK_V2_FIELDS = _TASK_COMMON_FIELDS | {
     "runtime_profile",
     "selection_policy",
 }
-_ISO_8601_TIMESTAMP = re.compile(
+ISO_8601_TIMESTAMP = re.compile(
     r"^(?:(?:(?:(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26]))|"
     r"(?:(?:0[48]|[2468][048]|[13579][26])00))-02-29)|(?:(?!0000)[0-9]{4}-(?:(?:01|03|"
     r"05|07|08|10|12)-(?:0[1-9]|[12][0-9]|3[01])|(?:04|06|09|11)-(?:0[1-9]|"
@@ -113,7 +113,7 @@ def _timestamp(value: object, path: str, *, strict_iso: bool = False) -> float |
     if isinstance(value, int | float):
         return _number(value, path)
     if isinstance(value, str):
-        if strict_iso and _ISO_8601_TIMESTAMP.fullmatch(value) is None:
+        if strict_iso and ISO_8601_TIMESTAMP.fullmatch(value) is None:
             raise ValueError(f"{path} must be a valid ISO-8601 timestamp")
         try:
             parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
@@ -155,7 +155,7 @@ def validate_mini_ai_cloud_export(payload: object) -> dict[str, Any]:
     """
     root = _mapping(payload, "export")
     contract_version = root.get("contract_version")
-    if contract_version not in {CONTRACT_V1_VERSION, CONTRACT_V2_VERSION}:
+    if contract_version not in (CONTRACT_V1_VERSION, CONTRACT_V2_VERSION):
         raise ValueError(
             f"contract_version must be one of {CONTRACT_V1_VERSION}, {CONTRACT_V2_VERSION}"
         )
@@ -183,8 +183,10 @@ def validate_mini_ai_cloud_export(payload: object) -> dict[str, Any]:
         for device_index, device_value in enumerate(devices):
             device_path = f"{path}.gpu_devices[{device_index}]"
             device = _mapping(device_value, device_path)
-            device_id = str(device.get("device_uuid", f"{worker_id}-gpu-{device_index}"))
-            _string(device_id, f"{device_path}.device_uuid")
+            device_id = _string(
+                device.get("device_uuid", f"{worker_id}-gpu-{device_index}"),
+                f"{device_path}.device_uuid",
+            )
             if device_id in gpu_ids:
                 raise ValueError(f"duplicate GPU device_uuid: {device_id}")
             gpu_ids.add(device_id)
@@ -210,24 +212,24 @@ def validate_mini_ai_cloud_export(payload: object) -> dict[str, Any]:
             raise ValueError(f"duplicate task id: {task_id}")
         task_ids.add(task_id)
         gpu_count = _integer(task.get("gpu_count"), f"{path}.gpu_count")
-        if gpu_count > 0:
+        if gpu_count > 0 or "gpu_memory_mb" in task:
             _integer(task.get("gpu_memory_mb"), f"{path}.gpu_memory_mb", minimum=1)
+        for name in ("project_id", "workload_type"):
+            if name in task:
+                _string(task[name], f"{path}.{name}")
         if "priority" in task:
             _integer(task["priority"], f"{path}.priority", maximum=100)
         for name in ("arrival_time", "queued_at", "sla_deadline"):
+            if name in task and _timestamp(task[name], f"{path}.{name}", strict_iso=is_v2) is None:
+                raise ValueError(f"{path}.{name} must be a number or ISO-8601 timestamp")
+        for name in ("duration_seconds", "timeout_seconds"):
             if name in task:
-                _timestamp(task[name], f"{path}.{name}", strict_iso=is_v2)
-        duration_value = task.get("duration_seconds", task.get("timeout_seconds", 60.0))
-        _number(duration_value, f"{path}.duration_seconds", positive=True)
+                _number(task[name], f"{path}.{name}", positive=True)
         if not is_v2:
             if "gpu_model" in task:
                 _string(task["gpu_model"], f"{path}.gpu_model")
-            legacy_allowed_models = _list(
-                task.get("allowed_gpu_models", []), f"{path}.allowed_gpu_models"
-            )
-            for model_index, model in enumerate(legacy_allowed_models):
-                _string(model, f"{path}.allowed_gpu_models[{model_index}]")
-            if task.get("gpu_model") is not None and legacy_allowed_models:
+            _unique_strings(task.get("allowed_gpu_models", []), f"{path}.allowed_gpu_models")
+            if "gpu_model" in task and "allowed_gpu_models" in task:
                 raise ValueError(f"{path}.gpu_model and allowed_gpu_models are mutually exclusive")
         if is_v2:
             allowed_vendors = _unique_strings(
@@ -260,7 +262,9 @@ def validate_mini_ai_cloud_export(payload: object) -> dict[str, Any]:
                 raise ValueError(
                     f"{path}.allowed_vendors and allowed_kinds must include a supported pair"
                 )
-            runtime_profile = task.get("runtime_profile")
+            if "runtime_profile" not in task:
+                raise ValueError(f"{path}.runtime_profile is required and may be null")
+            runtime_profile = task["runtime_profile"]
             if runtime_profile is not None:
                 _string(runtime_profile, f"{path}.runtime_profile")
             try:

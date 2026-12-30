@@ -1,0 +1,233 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/shouchengzhuang-cmyk/GPU-Scheduler-Lab/contracts/mini-ai-cloud-v3.schema.json",
+  "title": "ORBIT project-scoped Mini snapshot v3",
+  "description": "The digest covers UTF-8 canonical JSON without the digest field. Consumers also check global identity uniqueness, inventory consistency and bounded worker/task pairs.",
+  "type": "object",
+  "properties": {
+    "contract_version": {"const":"mini-ai-cloud.gpu-scheduler-lab/v3"},
+    "snapshot_id": {"type":"string","minLength":1,"maxLength":128},
+    "captured_at": {"type":"string","format":"date-time","pattern":"T.*(Z|[+-][0-9]{2}:[0-9]{2})$"},
+    "producer": {"type":"string","minLength":1,"maxLength":256},
+    "source": {"enum":["MINI","FAKE_RUNTIME","HISTORICAL","SYNTHETIC"]},
+    "digest": {"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "policy": {
+      "type": "object",
+      "properties": {
+        "policy": {"enum":["binpack","spread"]},
+        "version": {"type":"integer","minimum":0},
+        "mode": {"enum":["global","pull"]},
+        "aging_interval_seconds": {"type":"integer","minimum":1}
+      },
+      "required": ["policy","version","mode"],
+      "additionalProperties": false
+    },
+    "quality": {
+      "type": "object",
+      "properties": {
+        "missing": {
+          "type": "array",
+          "items": {"type":"string","minLength":1,"maxLength":1024},
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "filtered": {
+          "type": "array",
+          "items": {"type":"string","minLength":1,"maxLength":1024},
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "approximations": {
+          "type": "array",
+          "items": {"type":"string","minLength":1,"maxLength":1024},
+          "minItems": 0,
+          "maxItems": 10000
+        }
+      },
+      "required": ["missing","filtered","approximations"],
+      "additionalProperties": false
+    },
+    "workers": {"type":"array","items":{"$ref":"#/$defs/worker"},"minItems":0,"maxItems":512},
+    "tasks": {"type":"array","items":{"$ref":"#/$defs/task"},"minItems":0,"maxItems":4096}
+  },
+  "required": [
+    "contract_version",
+    "snapshot_id",
+    "captured_at",
+    "producer",
+    "source",
+    "digest",
+    "policy",
+    "quality",
+    "workers",
+    "tasks"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "labels": {"type":"object","additionalProperties":{"type":"string","maxLength":256}},
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {"type":"string","minLength":1,"maxLength":128},
+          "value": {"type":"string","maxLength":256},
+          "effect": {"enum":["NoSchedule","PreferNoSchedule","NoExecute"]}
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 128
+    },
+    "device": {
+      "type": "object",
+      "properties": {
+        "id": {"type":"string","minLength":1,"maxLength":128},
+        "uuid": {"type":"string","minLength":1,"maxLength":128},
+        "vendor": {"enum":["nvidia","huawei-ascend"]},
+        "kind": {"enum":["gpu","npu"]},
+        "model": {"type":"string","minLength":1,"maxLength":128},
+        "memory_total_mb": {"type":"integer","minimum":1},
+        "memory_free_mb": {"type":["integer","null"],"minimum":0},
+        "health": {"type":"string","minLength":1,"maxLength":128},
+        "healthy": {"type":"boolean"},
+        "allocated": {"type":"boolean"},
+        "fake": {"type":"boolean"}
+      },
+      "required": ["id","uuid","vendor","kind","model","memory_total_mb","health","healthy","allocated","fake"],
+      "additionalProperties": false,
+      "oneOf": [
+        {"properties":{"vendor":{"const":"nvidia"},"kind":{"const":"gpu"}}},
+        {"properties":{"vendor":{"const":"huawei-ascend"},"kind":{"const":"npu"}}}
+      ],
+      "if": {"properties":{"health":{"const":"healthy"}}},
+      "then": {"properties":{"healthy":{"const":true}}},
+      "else": {"properties":{"healthy":{"const":false}}}
+    },
+    "worker": {
+      "type": "object",
+      "properties": {
+        "id": {"type":"string","minLength":1,"maxLength":128},
+        "status": {"enum":["online","offline","draining"]},
+        "overcommitted": {"type":"boolean"},
+        "runtime_types": {
+          "type": "array",
+          "items": {"enum":["fake","docker","kubernetes"]},
+          "minItems": 0,
+          "maxItems": 3,
+          "uniqueItems": true
+        },
+        "concurrency": {"type":"integer","minimum":1},
+        "running_tasks": {"type":"integer","minimum":0},
+        "cpu_allocatable_millicores": {"type":"integer","minimum":0},
+        "reserved_cpu_millicores": {"type":"integer","minimum":0},
+        "memory_allocatable_mb": {"type":"integer","minimum":0},
+        "reserved_memory_mb": {"type":"integer","minimum":0},
+        "labels": {"$ref":"#/$defs/labels"},
+        "taints": {"$ref":"#/$defs/rules"},
+        "topology": {"$ref":"#/$defs/labels"},
+        "gpu_devices": {"type":"array","items":{"$ref":"#/$defs/device"},"minItems":0,"maxItems":8192}
+      },
+      "required": [
+        "id",
+        "status",
+        "overcommitted",
+        "runtime_types",
+        "concurrency",
+        "running_tasks",
+        "cpu_allocatable_millicores",
+        "reserved_cpu_millicores",
+        "memory_allocatable_mb",
+        "reserved_memory_mb",
+        "labels",
+        "taints",
+        "topology",
+        "gpu_devices"
+      ],
+      "additionalProperties": false
+    },
+    "task": {
+      "type": "object",
+      "properties": {
+        "id": {"type":"string","minLength":1,"maxLength":128},
+        "project_id": {"type":"string","minLength":1,"maxLength":128},
+        "status": {
+          "enum": [
+            "pending",
+            "queued",
+            "scheduling",
+            "assigned",
+            "preparing",
+            "pulling",
+            "starting",
+            "running",
+            "preempting",
+            "preempted",
+            "stopping",
+            "succeeded",
+            "failed",
+            "cancelled",
+            "timed_out",
+            "retrying"
+          ]
+        },
+        "runtime_type": {"enum":["fake","docker","kubernetes"]},
+        "cpu_millicores": {"type":"integer","minimum":1},
+        "memory_mb": {"type":"integer","minimum":1},
+        "gpu_count": {"type":"integer","minimum":0},
+        "gpu_memory_mb": {"type":"integer","minimum":0},
+        "gpu_model": {"type":["string","null"],"minLength":1,"maxLength":128},
+        "labels": {"$ref":"#/$defs/labels"},
+        "tolerations": {"$ref":"#/$defs/rules"},
+        "priority": {"type":"integer","minimum":0,"maximum":100},
+        "queue_order": {"type":"integer","minimum":0},
+        "queued_at": {"type":["string","null"],"format":"date-time","pattern":"T.*(Z|[+-][0-9]{2}:[0-9]{2})$"},
+        "arrival_time": {"type":"number","minimum":0,"maximum":10000000},
+        "duration_seconds": {"type":"number","exclusiveMinimum":0,"maximum":10000000},
+        "duration_source": {"type":"string","minLength":1,"maxLength":128},
+        "timeout_seconds": {"type":"number","exclusiveMinimum":0,"maximum":10000000}
+      },
+      "required": [
+        "id",
+        "project_id",
+        "status",
+        "runtime_type",
+        "cpu_millicores",
+        "memory_mb",
+        "gpu_count",
+        "gpu_memory_mb",
+        "labels",
+        "tolerations",
+        "priority",
+        "queue_order",
+        "arrival_time",
+        "duration_seconds",
+        "duration_source",
+        "timeout_seconds"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties":{"source":{"const":"MINI"}}},
+      "then": {
+        "properties": {
+          "workers": {
+            "items": {"properties":{"gpu_devices":{"items":{"properties":{"fake":{"const":false}}}}}}
+          },
+          "tasks": {"items":{"properties":{"runtime_type":{"not":{"const":"fake"}}}}}
+        }
+      }
+    },
+    {
+      "if": {"properties":{"source":{"const":"FAKE_RUNTIME"}}},
+      "then": {
+        "properties": {
+          "workers": {"items":{"properties":{"gpu_devices":{"items":{"properties":{"fake":{"const":true}}}}}}}
+        }
+      }
+    }
+  ]
+}
