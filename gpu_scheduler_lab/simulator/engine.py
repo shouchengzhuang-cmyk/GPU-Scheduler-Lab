@@ -223,6 +223,7 @@ class Simulator:
             if not self._events:
                 break
             event_time = self._events[0].time
+            # 跳过没有事件的区间时，仍按旧占用累计卡秒。先处理完成事件会漏算刚跑完的作业。
             self._integrate_state(event_time - now)
             now = event_time
             current: list[Event] = []
