@@ -4,7 +4,11 @@ GPU Scheduler Lab 是一个可复现、可测试、可 benchmark 的 GPU 集群�
 
 它是调度算法实验室，不连接真实 NVIDIA GPU、CUDA 或 Kubernetes，也不是生产调度器。
 
-Python distribution 与主 CLI 均使用 `gpu-scheduler-lab`，当前 release 准备版本为 `0.4.1`；`python -m gpu_scheduler_lab` 是等价模块入口。仓库只准备 release commit，不自动创建 tag 或 GitHub Release。
+Python distribution 与主 CLI 均使用 `gpu-scheduler-lab`，当前 release 准备版本为 `0.5.0`；`python -m gpu_scheduler_lab` 是等价模块入口。仓库只准备 release commit，不自动创建 tag 或 GitHub Release。
+
+## ORBIT 研究入口
+
+运行 `python -m gpu_scheduler_lab.orbit --catalog` 查看本版本的可选场景、策略与规模限制。[独立命令和输入示例](docs/orbit.md) 包括 Mini v1/v2/v3、PAI 投影和固定种子对照。配套 [Observatory 0.5.0](https://github.com/shouchengzhuang-cmyk/Observatory/releases/tag/v0.5.0) 管理实验。只有 `mini-binpack` 与 `mini-spread` 对齐 Mini 0.9.0 的单次批任务放置，Lab 无权切换控制面策略。
 
 ## Research question
 
