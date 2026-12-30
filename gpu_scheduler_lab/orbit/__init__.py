@@ -73,6 +73,11 @@ def run_experiment(
             )
             limitations.extend(info["quality"]["approximations"])
             manifest["unknown_fields_ignored"] = info["unknown_fields_ignored"]
+    if exp.source == "synthetic":
+        limitations.append(
+            "Synthetic arrival and duration sampling uses 50-digit decimal log/exp "
+            "before conversion to binary64. Scenario digests cover the actual simulation inputs."
+        )
     if exp.source == "scenario":
         manifest["scenario"] = data["scenario"]
     if exp.source == "trace":

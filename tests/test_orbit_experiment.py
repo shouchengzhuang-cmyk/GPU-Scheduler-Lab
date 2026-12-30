@@ -143,6 +143,18 @@ def test_multi_seed_progress_fairness_and_reproducibility() -> None:
     assert reverse["results"][0] == out["results"][1]
 
 
+def test_synthetic_scenario_is_portable_without_rounding_the_simulation_inputs() -> None:
+    # With native libm, the 25th job at seed 42 had different durations on Windows and Linux.
+    request = {**_synthetic(nodes=3, gpus_per_node=4, jobs=36, tenants=3), "seeds": [42]}
+    rows = run_experiment(request)["results"]
+    for row in rows:
+        assert row["scenario_digest"] == (
+            "e57650a70dd58dcf2e03c75150771fb7a4eb70ec4483039c671e24ab13d195bf"
+        )
+        sample = next(job for job in row["jobs"] if job["id"] == "mixed-00024")
+        assert sample["duration"] == 15.19183461792192
+
+
 def test_jitter_changes_only_duration_and_each_pair_reuses_its_sample() -> None:
     request = {**_preset("mixed"), "seeds": [11, 23], "policies": ["binpack", "spread"]}
     fixed = run_experiment(request)

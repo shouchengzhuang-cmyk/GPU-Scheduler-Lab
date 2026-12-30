@@ -179,7 +179,7 @@ def _synthetic(params: Row, seed: int) -> Scenario:
         if profile == "mixed"
         else None,
     )
-    scenario = generate_scenario(config)
+    scenario = generate_scenario(config, portable_times=True)
     for i, job in enumerate(scenario.jobs):
         job.group = f"tenant-{i % params['tenants'] + 1:02d}"
     return scenario
