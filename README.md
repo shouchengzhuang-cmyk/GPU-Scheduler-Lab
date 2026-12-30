@@ -1,5 +1,7 @@
 # GPU Scheduler Lab
 
+[源码导读 · 两次放置如何改变等待](docs/lucid.md) · 手算同机四卡例子，再用离散事件重放核对。
+
 GPU Scheduler Lab 是一个可复现、可测试、可 benchmark 的 GPU 集群离散事件调度模拟器。MVP 用 synthetic workload 比较基础策略；Phase II 增加生产 trace replay、异构 GPU 型号、层级拓扑、reservation/backfill、抢占开销和可复现实验 manifest；Phase III 加入多租户队列、公平分配、跨队列 reclaim、弹性 gang 和动态 fleet。
 
 它是调度算法实验室，不连接真实 NVIDIA GPU、CUDA 或 Kubernetes，也不是生产调度器。

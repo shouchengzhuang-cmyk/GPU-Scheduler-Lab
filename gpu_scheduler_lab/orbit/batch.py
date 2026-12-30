@@ -143,6 +143,7 @@ def run_batch(snapshot: Row, policy: str) -> Row:
                 raise ValueError("batch placement evaluation limit exceeded")
             decision, score = rank(task, workers, policy)
             job = jobs[task["id"]]
+            # 资源释放后可能再次尝试。这里只保留本轮拒因，不能用最终值倒推每一轮等待。
             job["rejected"] = decision["rejected"]
             selected = decision["worker_id"]
             if selected is None:
